@@ -1,0 +1,924 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator account record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe user workspace preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "es", "pt", "fr", "de", "ru", "ar", "hi", "ne", "bn", "id", "ms", "th", "vi", "tl", "ja", "ko", "zh", "tr"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "PII-isolated private user metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Developer Mode branding, UI theme, access control, and localization configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "heroBadge": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "heroHeadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "heroSubheadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "heroCaption": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "promoNotice": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "accentColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "cardRadius": {
+          "type": "string",
+          "enum": ["sharp", "balanced", "soft"]
+        },
+        "fontPairing": {
+          "type": "string",
+          "enum": ["outfit", "jakarta", "bricolage", "archivo", "editorial"]
+        },
+        "cardAspect": {
+          "type": "string",
+          "enum": ["4/3", "16/9"]
+        },
+        "surfaceStyle": {
+          "type": "string",
+          "enum": ["obsidian", "editorial", "clean"]
+        },
+        "defaultCurrency": {
+          "type": "string",
+          "enum": ["NPR", "USD", "EUR", "JPY", "IDR", "GBP"]
+        },
+        "supportEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "supportPhone": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "showBonusRates": {
+          "type": "boolean"
+        },
+        "requireDevPin": {
+          "type": "boolean"
+        },
+        "developerPinHash": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128
+        },
+        "hasCustomDevPin": {
+          "type": "boolean"
+        },
+        "defaultLanguage": {
+          "type": "string",
+          "enum": ["en", "es", "pt", "fr", "de", "ru", "ar", "hi", "ne", "bn", "id", "ms", "th", "vi", "tl", "ja", "ko", "zh", "tr"]
+        },
+        "enabledLanguages": {
+          "type": "array"
+        },
+        "outOfStockIds": {
+          "type": "array"
+        },
+        "gameCustomizations": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "brandName",
+        "heroBadge",
+        "heroHeadline",
+        "heroSubheadline",
+        "heroImageUrl",
+        "heroCaption",
+        "promoNotice",
+        "accentColor",
+        "themeMode",
+        "cardRadius",
+        "fontPairing",
+        "cardAspect",
+        "surfaceStyle",
+        "defaultCurrency",
+        "supportEmail",
+        "supportPhone",
+        "showBonusRates",
+        "requireDevPin",
+        "developerPinHash",
+        "hasCustomDevPin",
+        "defaultLanguage",
+        "enabledLanguages",
+        "outOfStockIds",
+        "gameCustomizations",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Configured global payment gateway method.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 8
+        },
+        "feePercent": {
+          "type": "number"
+        },
+        "settlementType": {
+          "type": "string",
+          "enum": ["instant", "bank_rail", "crypto_rail", "wallet"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["card", "ewallet", "bank", "crypto"]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "alwaysOnline": {
+          "type": "boolean"
+        },
+        "qrCodeUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "qrNote": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "code",
+        "region",
+        "currency",
+        "feePercent",
+        "settlementType",
+        "category",
+        "enabled",
+        "alwaysOnline",
+        "qrCodeUrl",
+        "qrNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TopUpOrder": {
+      "title": "TopUpOrder",
+      "description": "Game top-up purchase transaction awaiting manual owner verification and fulfillment.",
+      "type": "object",
+      "properties": {
+        "buyerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "packageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "currencyAmount": {
+          "type": "number"
+        },
+        "bonusAmount": {
+          "type": "number"
+        },
+        "playerUid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "serverRegion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "paymentMethodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "paymentMethodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "subtotalUsd": {
+          "type": "number"
+        },
+        "feeUsd": {
+          "type": "number"
+        },
+        "totalUsd": {
+          "type": "number"
+        },
+        "displayCurrency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 8
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processing", "delivered", "refunded", "flagged"]
+        },
+        "receiptHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "fulfillmentNote": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "buyerId",
+        "buyerEmail",
+        "orderNumber",
+        "gameId",
+        "gameTitle",
+        "packageId",
+        "packageLabel",
+        "currencyAmount",
+        "bonusAmount",
+        "playerUid",
+        "serverRegion",
+        "paymentMethodId",
+        "paymentMethodName",
+        "subtotalUsd",
+        "feeUsd",
+        "totalUsd",
+        "displayCurrency",
+        "status",
+        "receiptHash",
+        "fulfillmentNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletSummary": {
+      "title": "WalletSummary",
+      "description": "Authenticated buyer KuroPay Wallet balance synchronized per user (admin-credited only).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "balanceUsd": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "balanceUsd", "updatedAt"]
+    },
+    "WalletLoadRequest": {
+      "title": "WalletLoadRequest",
+      "description": "Paid eSewa wallet deposit request requiring owner verification and anti-fraud ban acceptance.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "displayCurrency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 8
+        },
+        "paymentMethodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "esewaRef": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64
+        },
+        "proofSummary": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "banPolicyAccepted": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "banned"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "userEmail",
+        "userName",
+        "amountUsd",
+        "displayCurrency",
+        "paymentMethodName",
+        "esewaRef",
+        "proofSummary",
+        "banPolicyAccepted",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BannedUser": {
+      "title": "BannedUser",
+      "description": "Permanently banned customer UID/email record enforced on fake payment abuse.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "bannedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "reason", "bannedBy", "createdAt"]
+    },
+    "PublicStoreSettings": {
+      "title": "PublicStoreSettings",
+      "description": "Publicly readable merchant eSewa QR payment metadata (non-PII).",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean"
+        },
+        "merchantId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "merchantName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "qrPayload": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "qrImageUrl": {
+          "type": "string",
+          "maxLength": 220000
+        },
+        "qrNote": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "isPublic",
+        "merchantId",
+        "merchantName",
+        "qrPayload",
+        "qrImageUrl",
+        "qrNote",
+        "updatedAt"
+      ]
+    },
+    "DeveloperNotification": {
+      "title": "DeveloperNotification",
+      "description": "Real-time purchase alert emitted when a customer submits a confirmed top-up order.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "gameTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "packageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "playerUid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "playerNickname": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "totalUsd": {
+          "type": "number"
+        },
+        "displayCurrency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 8
+        },
+        "paymentMethodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processing", "delivered", "refunded", "flagged"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "buyerId",
+        "buyerEmail",
+        "gameId",
+        "gameTitle",
+        "packageLabel",
+        "playerUid",
+        "playerNickname",
+        "totalUsd",
+        "displayCurrency",
+        "paymentMethodName",
+        "status",
+        "read",
+        "createdAt"
+      ]
+    },
+    "PublicStorefrontConfig": {
+      "title": "PublicStorefrontConfig",
+      "description": "Publicly readable storefront branding, pricing customizations, stock status, SEO metadata, and custom domain settings (no secrets or PII).",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "heroBadge": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "heroHeadline": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "heroSubheadline": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "heroImageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "heroCaption": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "promoNotice": { "type": "string", "maxLength": 140 },
+        "accentColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "themeMode": { "type": "string", "enum": ["light", "dark"] },
+        "cardRadius": { "type": "string", "enum": ["sharp", "balanced", "soft"] },
+        "fontPairing": {
+          "type": "string",
+          "enum": ["outfit", "jakarta", "bricolage", "archivo", "editorial"]
+        },
+        "cardAspect": { "type": "string", "enum": ["4/3", "16/9"] },
+        "surfaceStyle": { "type": "string", "enum": ["obsidian", "editorial", "clean"] },
+        "defaultCurrency": {
+          "type": "string",
+          "enum": ["NPR", "USD", "EUR", "JPY", "IDR", "GBP"]
+        },
+        "supportEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "supportPhone": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "showBonusRates": { "type": "boolean" },
+        "defaultLanguage": { "type": "string", "minLength": 2, "maxLength": 5 },
+        "enabledLanguages": { "type": "array", "minItems": 1, "maxItems": 25 },
+        "outOfStockIds": { "type": "array", "maxItems": 100 },
+        "gameCustomizations": { "type": "object" },
+        "customDomain": { "type": "string", "maxLength": 120 },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "seoKeywords": { "type": "string", "maxLength": 320 },
+        "googleSiteVerification": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "isPublic",
+        "ownerId",
+        "brandName",
+        "heroBadge",
+        "heroHeadline",
+        "heroSubheadline",
+        "heroImageUrl",
+        "heroCaption",
+        "promoNotice",
+        "accentColor",
+        "themeMode",
+        "cardRadius",
+        "fontPairing",
+        "cardAspect",
+        "surfaceStyle",
+        "defaultCurrency",
+        "supportEmail",
+        "supportPhone",
+        "showBonusRates",
+        "defaultLanguage",
+        "enabledLanguages",
+        "outOfStockIds",
+        "gameCustomizations",
+        "customDomain",
+        "seoTitle",
+        "seoDescription",
+        "seoKeywords",
+        "googleSiteVerification",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicMediaAsset": {
+      "title": "PublicMediaAsset",
+      "description": "Publicly readable merchant-uploaded compressed storefront/card/QR image data URL.",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dataUrl": { "type": "string", "minLength": 30, "maxLength": 900000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["isPublic", "ownerId", "key", "dataUrl", "createdAt", "updatedAt"]
+    },
+    "PublicPaymentGateway": {
+      "title": "PublicPaymentGateway",
+      "description": "Publicly readable payment gateway configuration published by the merchant.",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "region": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 8 },
+        "feePercent": { "type": "number" },
+        "settlementType": {
+          "type": "string",
+          "enum": ["instant", "bank_rail", "crypto_rail", "wallet"]
+        },
+        "category": { "type": "string", "enum": ["card", "ewallet", "bank", "crypto"] },
+        "enabled": { "type": "boolean" },
+        "alwaysOnline": { "type": "boolean" },
+        "qrCodeUrl": { "type": "string", "maxLength": 500 },
+        "qrNote": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "isPublic",
+        "ownerId",
+        "name",
+        "code",
+        "region",
+        "currency",
+        "feePercent",
+        "settlementType",
+        "category",
+        "enabled",
+        "alwaysOnline",
+        "qrCodeUrl",
+        "qrNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted administrator records."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace preferences."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "PII-isolated private user metadata."
+    },
+    "/users/{userId}/wallet/{docId}": {
+      "schema": { "$ref": "#/entities/WalletSummary" },
+      "description": "User wallet balance snapshot."
+    },
+    "/storeConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Developer Mode store branding and UI settings."
+    },
+    "/paymentMethods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Merchant-configured global payment methods."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/TopUpOrder" },
+      "description": "Game top-up orders awaiting owner verification and fulfillment."
+    },
+    "/walletRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/WalletLoadRequest" },
+      "description": "Paid eSewa wallet deposit requests requiring owner verification."
+    },
+    "/bannedUsers/{banId}": {
+      "schema": { "$ref": "#/entities/BannedUser" },
+      "description": "Banned account records blocked from purchasing and wallet loads."
+    },
+    "/publicSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/PublicStoreSettings" },
+      "description": "Publicly readable merchant QR payment metadata (non-PII)."
+    },
+    "/developerNotifications/{notifId}": {
+      "schema": { "$ref": "#/entities/DeveloperNotification" },
+      "description": "Real-time purchase alerts for the merchant/developer desk."
+    },
+    "/publicStorefront/{docId}": {
+      "schema": { "$ref": "#/entities/PublicStorefrontConfig" },
+      "description": "Publicly readable storefront prices, catalog images, branding, and SEO settings."
+    },
+    "/publicMedia/{mediaId}": {
+      "schema": { "$ref": "#/entities/PublicMediaAsset" },
+      "description": "Publicly readable merchant-uploaded artwork and QR data URLs."
+    },
+    "/publicPaymentMethods/{methodId}": {
+      "schema": { "$ref": "#/entities/PublicPaymentGateway" },
+      "description": "Publicly readable enabled payment gateways for customer checkout."
+    }
+  }
+}

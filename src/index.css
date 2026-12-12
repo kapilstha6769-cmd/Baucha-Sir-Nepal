@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --brand-accent: #4F46E5;
+    --brand-radius: 0.75rem;
+    --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Color Grading Tokens — Pearl Architectural (Light) */
+    --surface-canvas: #F5F7FB;
+    --surface-elevated: #FFFFFF;
+    --surface-subtle: #EEF2F8;
+    --surface-border: rgba(15, 23, 42, 0.1);
+    --surface-border-strong: rgba(15, 23, 42, 0.18);
+    --text-primary: #0B1120;
+    --text-secondary: #475569;
+  }
+
+  .dark {
+    /* Color Grading Tokens — Obsidian Vault (Dark) */
+    --surface-canvas: #050811;
+    --surface-elevated: #0B1120;
+    --surface-subtle: #0F172A;
+    --surface-border: rgba(148, 163, 184, 0.14);
+    --surface-border-strong: rgba(148, 163, 184, 0.25);
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Curated studio photographic color grading for cards & hero artwork */
+.kp-card-media {
+  filter: contrast(1.04) saturate(1.08);
+}
+
+.dark .kp-card-media {
+  filter: contrast(1.06) saturate(1.1) brightness(0.97);
+}
+
+.kp-surface-panel {
+  background-color: var(--surface-elevated);
+  border-color: var(--surface-border);
+}
+
+.kp-app-shell {
+  background-color: var(--surface-canvas);
+  background-image: radial-gradient(
+    ellipse 85% 40% at 50% -10%,
+    color-mix(in srgb, var(--brand-accent) 9%, transparent),
+    transparent 70%
+  );
+}
+
+.dark .kp-app-shell {
+  background-color: var(--surface-canvas);
+  background-image: radial-gradient(
+    ellipse 85% 45% at 50% -10%,
+    color-mix(in srgb, var(--brand-accent) 16%, transparent),
+    transparent 72%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

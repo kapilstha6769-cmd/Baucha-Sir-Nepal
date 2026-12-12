@@ -1,0 +1,6 @@
+{
+  "name": "BauchaSirNepal",
+  "description": "BauchaSirNepal (BauchaSirNepal.com) — Instant 24/7 Nepal game top-ups, UniPin vouchers, PUBG UC, Free Fire Diamonds & pro subscriptions with verified eSewa QR checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

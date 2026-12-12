@@ -1,0 +1,639 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'bauchasir1@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBanned() {
+      return isSignedIn() && exists(/databases/$(database)/documents/bannedUsers/$(request.auth.uid));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLanguageCode(code) {
+      return code in [
+        'en', 'es', 'pt', 'fr', 'de', 'ru', 'ar', 'hi', 'ne', 'bn',
+        'id', 'ms', 'th', 'vi', 'tl', 'ja', 'ko', 'zh', 'tr'
+      ];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        isValidLanguageCode(data.preferredLanguage) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreConfig(data) {
+      return data.keys().hasAll([
+          'ownerId', 'brandName', 'heroBadge', 'heroHeadline', 'heroSubheadline',
+          'heroImageUrl', 'heroCaption', 'promoNotice', 'accentColor', 'themeMode',
+          'cardRadius', 'fontPairing', 'cardAspect', 'surfaceStyle', 'defaultCurrency',
+          'supportEmail', 'supportPhone', 'showBonusRates', 'requireDevPin',
+          'developerPinHash', 'hasCustomDevPin', 'defaultLanguage',
+          'enabledLanguages', 'outOfStockIds', 'gameCustomizations',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'brandName', 'heroBadge', 'heroHeadline', 'heroSubheadline',
+          'heroImageUrl', 'heroCaption', 'promoNotice', 'accentColor', 'themeMode',
+          'cardRadius', 'fontPairing', 'cardAspect', 'surfaceStyle', 'defaultCurrency',
+          'supportEmail', 'supportPhone', 'showBonusRates', 'requireDevPin',
+          'developerPinHash', 'hasCustomDevPin', 'defaultLanguage',
+          'enabledLanguages', 'outOfStockIds', 'gameCustomizations',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 48 &&
+        data.heroBadge is string && data.heroBadge.size() >= 1 && data.heroBadge.size() <= 60 &&
+        data.heroHeadline is string && data.heroHeadline.size() >= 1 && data.heroHeadline.size() <= 120 &&
+        data.heroSubheadline is string && data.heroSubheadline.size() >= 1 && data.heroSubheadline.size() <= 240 &&
+        data.heroImageUrl is string && data.heroImageUrl.size() >= 1 && data.heroImageUrl.size() <= 500 &&
+        data.heroCaption is string && data.heroCaption.size() >= 1 && data.heroCaption.size() <= 120 &&
+        data.promoNotice is string && data.promoNotice.size() >= 0 && data.promoNotice.size() <= 140 &&
+        data.accentColor is string && data.accentColor.size() == 7 && data.accentColor.matches('^#[0-9a-fA-F]{6}$') &&
+        data.themeMode in ['light', 'dark'] &&
+        data.cardRadius in ['sharp', 'balanced', 'soft'] &&
+        data.fontPairing in ['outfit', 'jakarta', 'bricolage', 'archivo', 'editorial'] &&
+        data.cardAspect in ['4/3', '16/9'] &&
+        data.surfaceStyle in ['obsidian', 'editorial', 'clean'] &&
+        data.defaultCurrency in ['NPR', 'USD', 'EUR', 'JPY', 'IDR', 'GBP'] &&
+        data.supportEmail is string && data.supportEmail.size() >= 3 && data.supportEmail.size() <= 160 &&
+        data.supportPhone is string && data.supportPhone.size() >= 3 && data.supportPhone.size() <= 32 &&
+        data.showBonusRates is bool &&
+        data.requireDevPin is bool &&
+        data.developerPinHash is string && data.developerPinHash.size() >= 4 && data.developerPinHash.size() <= 128 &&
+        data.hasCustomDevPin is bool &&
+        isValidLanguageCode(data.defaultLanguage) &&
+        data.enabledLanguages is list && data.enabledLanguages.size() >= 1 && data.enabledLanguages.size() <= 25 &&
+        data.enabledLanguages[0] is string &&
+        data.outOfStockIds is list && data.outOfStockIds.size() <= 100 &&
+        (data.outOfStockIds.size() == 0 || data.outOfStockIds[0] is string) &&
+        data.gameCustomizations is map && data.gameCustomizations.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicStorefront(data) {
+      return data.keys().hasAll([
+          'isPublic', 'ownerId', 'brandName', 'heroBadge', 'heroHeadline', 'heroSubheadline',
+          'heroImageUrl', 'heroCaption', 'promoNotice', 'accentColor', 'themeMode',
+          'cardRadius', 'fontPairing', 'cardAspect', 'surfaceStyle', 'defaultCurrency',
+          'supportEmail', 'supportPhone', 'showBonusRates', 'defaultLanguage',
+          'enabledLanguages', 'outOfStockIds', 'gameCustomizations',
+          'customDomain', 'seoTitle', 'seoDescription', 'seoKeywords',
+          'googleSiteVerification', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'isPublic', 'ownerId', 'brandName', 'heroBadge', 'heroHeadline', 'heroSubheadline',
+          'heroImageUrl', 'heroCaption', 'promoNotice', 'accentColor', 'themeMode',
+          'cardRadius', 'fontPairing', 'cardAspect', 'surfaceStyle', 'defaultCurrency',
+          'supportEmail', 'supportPhone', 'showBonusRates', 'defaultLanguage',
+          'enabledLanguages', 'outOfStockIds', 'gameCustomizations',
+          'customDomain', 'seoTitle', 'seoDescription', 'seoKeywords',
+          'googleSiteVerification', 'createdAt', 'updatedAt'
+        ]) &&
+        data.isPublic is bool && data.isPublic == true &&
+        isValidId(data.ownerId) &&
+        data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 48 &&
+        data.heroBadge is string && data.heroBadge.size() >= 1 && data.heroBadge.size() <= 60 &&
+        data.heroHeadline is string && data.heroHeadline.size() >= 1 && data.heroHeadline.size() <= 120 &&
+        data.heroSubheadline is string && data.heroSubheadline.size() >= 1 && data.heroSubheadline.size() <= 240 &&
+        data.heroImageUrl is string && data.heroImageUrl.size() >= 1 && data.heroImageUrl.size() <= 500 &&
+        data.heroCaption is string && data.heroCaption.size() >= 1 && data.heroCaption.size() <= 120 &&
+        data.promoNotice is string && data.promoNotice.size() >= 0 && data.promoNotice.size() <= 140 &&
+        data.accentColor is string && data.accentColor.size() == 7 && data.accentColor.matches('^#[0-9a-fA-F]{6}$') &&
+        data.themeMode in ['light', 'dark'] &&
+        data.cardRadius in ['sharp', 'balanced', 'soft'] &&
+        data.fontPairing in ['outfit', 'jakarta', 'bricolage', 'archivo', 'editorial'] &&
+        data.cardAspect in ['4/3', '16/9'] &&
+        data.surfaceStyle in ['obsidian', 'editorial', 'clean'] &&
+        data.defaultCurrency in ['NPR', 'USD', 'EUR', 'JPY', 'IDR', 'GBP'] &&
+        data.supportEmail is string && data.supportEmail.size() >= 3 && data.supportEmail.size() <= 160 &&
+        data.supportPhone is string && data.supportPhone.size() >= 3 && data.supportPhone.size() <= 32 &&
+        data.showBonusRates is bool &&
+        isValidLanguageCode(data.defaultLanguage) &&
+        data.enabledLanguages is list && data.enabledLanguages.size() >= 1 && data.enabledLanguages.size() <= 25 &&
+        data.enabledLanguages[0] is string &&
+        data.outOfStockIds is list && data.outOfStockIds.size() <= 100 &&
+        (data.outOfStockIds.size() == 0 || data.outOfStockIds[0] is string) &&
+        data.gameCustomizations is map && data.gameCustomizations.size() <= 40 &&
+        data.customDomain is string && data.customDomain.size() <= 120 &&
+        data.seoTitle is string && data.seoTitle.size() <= 120 &&
+        data.seoDescription is string && data.seoDescription.size() <= 320 &&
+        data.seoKeywords is string && data.seoKeywords.size() <= 320 &&
+        data.googleSiteVerification is string && data.googleSiteVerification.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicMediaAsset(data) {
+      return data.keys().hasAll(['isPublic', 'ownerId', 'key', 'dataUrl', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['isPublic', 'ownerId', 'key', 'dataUrl', 'createdAt', 'updatedAt']) &&
+        data.isPublic is bool && data.isPublic == true &&
+        isValidId(data.ownerId) &&
+        data.key is string && data.key.size() >= 1 && data.key.size() <= 64 && data.key.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.dataUrl is string && data.dataUrl.size() >= 30 && data.dataUrl.size() <= 900000 &&
+        data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentMethod(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'code', 'region', 'currency',
+          'feePercent', 'settlementType', 'category', 'enabled',
+          'alwaysOnline', 'qrCodeUrl', 'qrNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'code', 'region', 'currency',
+          'feePercent', 'settlementType', 'category', 'enabled',
+          'alwaysOnline', 'qrCodeUrl', 'qrNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.region is string && data.region.size() >= 2 && data.region.size() <= 60 &&
+        data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 8 &&
+        data.feePercent is number && data.feePercent >= 0 && data.feePercent <= 25 &&
+        data.settlementType in ['instant', 'bank_rail', 'crypto_rail', 'wallet'] &&
+        data.category in ['card', 'ewallet', 'bank', 'crypto'] &&
+        data.enabled is bool &&
+        data.alwaysOnline is bool &&
+        data.qrCodeUrl is string && data.qrCodeUrl.size() <= 500 &&
+        data.qrNote is string && data.qrNote.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicPaymentGateway(data) {
+      return data.keys().hasAll([
+          'isPublic', 'ownerId', 'name', 'code', 'region', 'currency',
+          'feePercent', 'settlementType', 'category', 'enabled',
+          'alwaysOnline', 'qrCodeUrl', 'qrNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'isPublic', 'ownerId', 'name', 'code', 'region', 'currency',
+          'feePercent', 'settlementType', 'category', 'enabled',
+          'alwaysOnline', 'qrCodeUrl', 'qrNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.isPublic is bool && data.isPublic == true &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.region is string && data.region.size() >= 2 && data.region.size() <= 60 &&
+        data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 8 &&
+        data.feePercent is number && data.feePercent >= 0 && data.feePercent <= 25 &&
+        data.settlementType in ['instant', 'bank_rail', 'crypto_rail', 'wallet'] &&
+        data.category in ['card', 'ewallet', 'bank', 'crypto'] &&
+        data.enabled is bool &&
+        data.alwaysOnline is bool &&
+        data.qrCodeUrl is string && data.qrCodeUrl.size() <= 500 &&
+        data.qrNote is string && data.qrNote.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTopUpOrder(data) {
+      return data.keys().hasAll([
+          'buyerId', 'buyerEmail', 'orderNumber', 'gameId', 'gameTitle',
+          'packageId', 'packageLabel', 'currencyAmount', 'bonusAmount',
+          'playerUid', 'serverRegion', 'paymentMethodId', 'paymentMethodName',
+          'subtotalUsd', 'feeUsd', 'totalUsd', 'displayCurrency',
+          'status', 'receiptHash', 'fulfillmentNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'buyerId', 'buyerEmail', 'orderNumber', 'gameId', 'gameTitle',
+          'packageId', 'packageLabel', 'currencyAmount', 'bonusAmount',
+          'playerUid', 'serverRegion', 'paymentMethodId', 'paymentMethodName',
+          'subtotalUsd', 'feeUsd', 'totalUsd', 'displayCurrency',
+          'status', 'receiptHash', 'fulfillmentNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.buyerId) &&
+        data.buyerEmail is string && data.buyerEmail.size() >= 0 && data.buyerEmail.size() <= 200 &&
+        data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32 && data.orderNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidId(data.gameId) &&
+        data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 80 &&
+        isValidId(data.packageId) &&
+        data.packageLabel is string && data.packageLabel.size() >= 1 && data.packageLabel.size() <= 100 &&
+        data.currencyAmount is number && data.currencyAmount > 0 &&
+        data.bonusAmount is number && data.bonusAmount >= 0 &&
+        data.playerUid is string && data.playerUid.size() >= 3 && data.playerUid.size() <= 48 &&
+        data.serverRegion is string && data.serverRegion.size() >= 1 && data.serverRegion.size() <= 48 &&
+        data.paymentMethodId is string && data.paymentMethodId.size() >= 1 && data.paymentMethodId.size() <= 64 &&
+        data.paymentMethodName is string && data.paymentMethodName.size() >= 1 && data.paymentMethodName.size() <= 60 &&
+        data.subtotalUsd is number && data.subtotalUsd > 0 &&
+        data.feeUsd is number && data.feeUsd >= 0 &&
+        data.totalUsd is number && data.totalUsd >= data.subtotalUsd &&
+        data.displayCurrency is string && data.displayCurrency.size() >= 3 && data.displayCurrency.size() <= 8 &&
+        data.status in ['pending', 'processing', 'delivered', 'refunded', 'flagged'] &&
+        data.receiptHash is string && data.receiptHash.size() >= 8 && data.receiptHash.size() <= 128 &&
+        data.fulfillmentNote is string && data.fulfillmentNote.size() >= 0 && data.fulfillmentNote.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWalletSummary(data, userId) {
+      return data.keys().hasAll(['uid', 'balanceUsd', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'balanceUsd', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.balanceUsd is number && data.balanceUsd >= 0 && data.balanceUsd <= 100000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWalletLoadRequest(data) {
+      return data.keys().hasAll([
+          'userId', 'userEmail', 'userName', 'amountUsd', 'displayCurrency',
+          'paymentMethodName', 'esewaRef', 'proofSummary', 'banPolicyAccepted',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'userEmail', 'userName', 'amountUsd', 'displayCurrency',
+          'paymentMethodName', 'esewaRef', 'proofSummary', 'banPolicyAccepted',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userEmail is string && data.userEmail.size() >= 0 && data.userEmail.size() <= 200 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+        data.amountUsd is number && data.amountUsd >= 0.5 && data.amountUsd <= 5000 &&
+        data.displayCurrency is string && data.displayCurrency.size() >= 3 && data.displayCurrency.size() <= 8 &&
+        data.paymentMethodName is string && data.paymentMethodName.size() >= 1 && data.paymentMethodName.size() <= 60 &&
+        data.esewaRef is string && data.esewaRef.size() >= 6 && data.esewaRef.size() <= 64 &&
+        data.proofSummary is string && data.proofSummary.size() <= 200 &&
+        data.banPolicyAccepted is bool &&
+        data.status in ['pending', 'approved', 'rejected', 'banned'] &&
+        data.adminNote is string && data.adminNote.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBannedUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'reason', 'bannedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'reason', 'bannedBy', 'createdAt']) &&
+        data.uid is string && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 200 &&
+        isValidId(data.bannedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicStoreSettings(data) {
+      return data.keys().hasAll([
+          'isPublic', 'merchantId', 'merchantName', 'qrPayload', 'qrImageUrl', 'qrNote', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'isPublic', 'merchantId', 'merchantName', 'qrPayload', 'qrImageUrl', 'qrNote', 'updatedAt'
+        ]) &&
+        data.isPublic is bool &&
+        data.merchantId is string && data.merchantId.size() <= 64 &&
+        data.merchantName is string && data.merchantName.size() <= 60 &&
+        data.qrPayload is string && data.qrPayload.size() <= 600 &&
+        data.qrImageUrl is string && data.qrImageUrl.size() <= 220000 &&
+        data.qrNote is string && data.qrNote.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDevNotification(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderNumber', 'buyerId', 'buyerEmail', 'gameId', 'gameTitle',
+          'packageLabel', 'playerUid', 'playerNickname', 'totalUsd', 'displayCurrency',
+          'paymentMethodName', 'status', 'read', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'orderNumber', 'buyerId', 'buyerEmail', 'gameId', 'gameTitle',
+          'packageLabel', 'playerUid', 'playerNickname', 'totalUsd', 'displayCurrency',
+          'paymentMethodName', 'status', 'read', 'createdAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32 &&
+        isValidId(data.buyerId) &&
+        data.buyerEmail is string && data.buyerEmail.size() >= 0 && data.buyerEmail.size() <= 200 &&
+        isValidId(data.gameId) &&
+        data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 80 &&
+        data.packageLabel is string && data.packageLabel.size() >= 1 && data.packageLabel.size() <= 100 &&
+        data.playerUid is string && data.playerUid.size() >= 3 && data.playerUid.size() <= 48 &&
+        data.playerNickname is string && data.playerNickname.size() <= 80 &&
+        data.totalUsd is number && data.totalUsd > 0 && data.totalUsd <= 100000 &&
+        data.displayCurrency is string && data.displayCurrency.size() >= 3 && data.displayCurrency.size() <= 8 &&
+        data.paymentMethodName is string && data.paymentMethodName.size() >= 1 && data.paymentMethodName.size() <= 60 &&
+        data.status in ['pending', 'processing', 'delivered', 'refunded', 'flagged'] &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidAdmin(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isAdmin() && isValidAdmin(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['email']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'updatedAt'])));
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isVerifiedUser() && isValidId(userId) && isValidId(docId) && isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(userId) && isValidId(docId) && isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+
+      match /wallet/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isVerifiedUser() && isValidId(userId) && isValidId(docId) && !isBanned() &&
+          (isAdmin() || (isOwner(userId) && incoming().balanceUsd == 0)) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidWalletSummary(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(userId) && isValidId(docId) && !isBanned() &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidWalletSummary(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['balanceUsd', 'updatedAt']) &&
+          (isAdmin() || (isOwner(userId) && incoming().balanceUsd <= existing().balanceUsd && incoming().balanceUsd >= 0));
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /storeConfigs/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(configId) &&
+        isValidStoreConfig(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(configId) &&
+        isValidStoreConfig(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (
+          existing().ownerId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'brandName', 'heroBadge', 'heroHeadline', 'heroSubheadline',
+            'heroImageUrl', 'heroCaption', 'promoNotice', 'accentColor',
+            'themeMode', 'cardRadius', 'fontPairing', 'cardAspect', 'surfaceStyle',
+            'defaultCurrency', 'supportEmail', 'supportPhone', 'showBonusRates',
+            'requireDevPin', 'developerPinHash', 'hasCustomDevPin',
+            'defaultLanguage', 'enabledLanguages', 'outOfStockIds',
+            'gameCustomizations', 'updatedAt'
+          ])
+        ));
+      allow delete: if isVerifiedUser() && isValidId(configId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /paymentMethods/{methodId} {
+      allow get: if isSignedIn() && isValidId(methodId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(methodId) &&
+        isValidPaymentMethod(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(methodId) &&
+        isValidPaymentMethod(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (
+          existing().ownerId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'region', 'currency', 'feePercent', 'settlementType',
+            'category', 'enabled', 'alwaysOnline', 'qrCodeUrl', 'qrNote', 'updatedAt'
+          ])
+        ));
+      allow delete: if isVerifiedUser() && isValidId(methodId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().buyerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.buyerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(orderId) && !isBanned() &&
+        isValidTopUpOrder(incoming()) &&
+        incoming().buyerId == request.auth.uid &&
+        (incoming().status == 'pending' || (isAdmin() && incoming().status == 'delivered')) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(orderId) && isAdmin() &&
+        isValidTopUpOrder(incoming()) &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().receiptHash == existing().receiptHash &&
+        incoming().subtotalUsd == existing().subtotalUsd &&
+        incoming().feeUsd == existing().feeUsd &&
+        incoming().totalUsd == existing().totalUsd &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        !(existing().status in ['delivered', 'refunded', 'flagged']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'fulfillmentNote', 'updatedAt']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /walletRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(requestId) && !isBanned() &&
+        isValidWalletLoadRequest(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().banPolicyAccepted == true &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(requestId) && isAdmin() &&
+        isValidWalletLoadRequest(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().amountUsd == existing().amountUsd &&
+        incoming().esewaRef == existing().esewaRef &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        !(existing().status in ['approved', 'rejected', 'banned']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /bannedUsers/{banId} {
+      allow get: if isValidId(banId) && (
+        isAdmin() || (isSignedIn() && (banId == request.auth.uid || existing().uid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(banId) && isAdmin() &&
+        isValidBannedUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(banId) && isAdmin() &&
+        isValidBannedUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['reason', 'email']);
+      allow delete: if isValidId(banId) && isAdmin();
+    }
+
+    match /publicSettings/{settingId} {
+      allow get: if isValidId(settingId) && existing().isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser() && isValidId(settingId) && isAdmin() &&
+        isValidPublicStoreSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(settingId) && isAdmin() &&
+        isValidPublicStoreSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPublic', 'merchantId', 'merchantName', 'qrPayload', 'qrImageUrl', 'qrNote', 'updatedAt'
+        ]);
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /publicStorefront/{docId} {
+      allow get: if isValidId(docId) && existing().isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser() && isValidId(docId) && isAdmin() &&
+        isValidPublicStorefront(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(docId) && isAdmin() &&
+        isValidPublicStorefront(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /publicMedia/{mediaId} {
+      allow get: if isValidId(mediaId) && existing().isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser() && isValidId(mediaId) && isAdmin() &&
+        isValidPublicMediaAsset(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(mediaId) && isAdmin() &&
+        isValidPublicMediaAsset(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().key == existing().key &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+
+    match /publicPaymentMethods/{methodId} {
+      allow get: if isValidId(methodId) && existing().isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser() && isValidId(methodId) && isAdmin() &&
+        isValidPublicPaymentGateway(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(methodId) && isAdmin() &&
+        isValidPublicPaymentGateway(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(methodId) && isAdmin();
+    }
+
+    match /developerNotifications/{notifId} {
+      allow get: if isSignedIn() && isValidId(notifId) && (existing().buyerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.buyerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(notifId) && !isBanned() &&
+        isValidDevNotification(incoming()) &&
+        incoming().buyerId == request.auth.uid &&
+        incoming().read == false &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(notifId) &&
+        isAdmin() &&
+        isValidDevNotification(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().totalUsd == existing().totalUsd &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read', 'status']);
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+  }
+}

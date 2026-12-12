@@ -1,0 +1,11 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.bauchasir-state.json
+.bauchasir-owner.json
+.bauchasir-auto-vault.json
